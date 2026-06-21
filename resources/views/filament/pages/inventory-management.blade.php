@@ -1,19 +1,23 @@
 <x-filament-panels::page>
     @php
-        use App\Models\Product;
-        use App\Models\InventoryMovement;
-        use App\Models\StockCount;
-        use Illuminate\Support\Facades\DB;
-
         $user = auth()->user();
-        $isAdmin = $user?->hasRole('Admin') || $user?->hasRole('Owner') || $user?->hasRole('Manager');
+
+        // Enable write actions only if user has an inventory write permission.
+        // (RoleSeeder/PermissionSeeder define: inventory.create/edit/adjust)
+        $canWriteInventory = $user?->canAny([
+            'inventory.create',
+            'inventory.edit',
+            'inventory.adjust',
+        ]) ?? false;
+
+        $canReadInventory = $user?->can('inventory.view') ?? false;
 
         // Ledger-based current stock per product:
         // inbound => +quantity
         // outbound => -quantity
         // adjustment => signed quantity (+ increase / - decrease) stored in quantity
         $currentStockQuery = function () {
-            return DB::table('inventory_movements')
+            return \Illuminate\Support\Facades\DB::table('inventory_movements')
                 ->selectRaw('product_id')
                 ->selectRaw("
                     SUM(
@@ -28,7 +32,7 @@
                 ->groupBy('product_id');
         };
 
-        $products = Product::query()
+        $products = \App\Models\Product::query()
             ->orderByDesc('id')
             ->get();
 
@@ -62,7 +66,15 @@
                                 <td class="py-2 pr-4">{{ number_format((float) $product->price, 2) }}</td>
                                 <td class="py-2 pr-4">
                                     <span class="font-semibold">
-                                        {{ number_format((float) ($stockMap[$product->id] ?? 0), 2) }}
+                                    {{
+                                            number_format(
+                                                (float) (
+                                                    $stockMap[$product->id]
+                                                    ?? 0
+                                                ),
+                                                2
+                                            )
+                                        }}
                                     </span>
                                 </td>
                             </tr>
@@ -78,12 +90,14 @@
 
         <section class="space-y-2">
             <h2 class="text-lg font-semibold">Stock In (Receive)</h2>
-            <div class="text-sm text-gray-500">Admin only. Create inbound movements for a product.</div>
+            <div class="text-sm text-gray-500">Create inbound movements for a product.</div>
 
             <div class="mt-4 p-4 rounded border border-gray-200 bg-gray-50">
-                @if ($isAdmin)
+                @if ($canWriteInventory)
                     <div class="text-gray-700">
-                        Stock In UI is prepared; backend action wiring is pending.
+                        <a class="text-primary-600 hover:underline" href="/admin/inventory-movements/create">
+                            + Create Stock In
+                        </a>
                     </div>
                 @else
                     <div class="text-gray-500">
@@ -95,12 +109,14 @@
 
         <section class="space-y-2">
             <h2 class="text-lg font-semibold">Adjust Stock</h2>
-            <div class="text-sm text-gray-500">Admin only. Create adjustment movements (use +quantity for increase, -quantity for decrease).</div>
+            <div class="text-sm text-gray-500">Create adjustment movements (use +quantity for increase, -quantity for decrease).</div>
 
             <div class="mt-4 p-4 rounded border border-gray-200 bg-gray-50">
-                @if ($isAdmin)
+                @if ($canWriteInventory)
                     <div class="text-gray-700">
-                        Adjust Stock UI is prepared; backend action wiring is pending.
+                        <a class="text-primary-600 hover:underline" href="/admin/inventory-movements/create">
+                            + Create Adjustment
+                        </a>
                     </div>
                 @else
                     <div class="text-gray-500">
@@ -116,7 +132,7 @@
 
             <div class="mt-4">
                 @php
-                    $counts = StockCount::query()
+                    $counts = \App\Models\StockCount::query()
                         ->with('product')
                         ->orderByDesc('counted_at')
                         ->limit(50)

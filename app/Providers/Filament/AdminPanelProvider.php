@@ -32,6 +32,8 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Amber,
             ])
+            ->brandName(config('settings.site_name', 'Easy POS'))
+            ->brandLogo(asset('storage/logo1.png'))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
@@ -58,6 +60,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->sidebarWidth('13rem')
             ->sidebarCollapsibleOnDesktop()
+            ->darkMode(true)
             ->viteTheme('resources/css/app.css');
     }
 }

@@ -18,6 +18,15 @@ class Cart extends Component
 
     public $orderId;
 
+    // Payment inputs (entered before checkout)
+    public $netPaid = 0;
+    public $paymentMethod = 'Cash';
+    public $isCheckedOut = false;
+
+    // Payment summary (after checkout)
+    public $payments = [];
+
+
     public function mount($orderId)
     {
         $this->orderId = $orderId;  
@@ -74,8 +83,37 @@ class Cart extends Component
     }
 
 
-    public function checkout(){ 
-        return $this->redirect( url('admin/orders') );
+    public function savePaymentAndCheckout(): void
+    {
+        $order = Order::with(['items', 'payments'])->findOrFail($this->orderId);
+
+
+        $netPaid = (float) $this->netPaid;
+        $paymentMethod = $this->paymentMethod ?: 'Cash';
+
+        // Replace existing payments for this order (simple workflow)
+        $order->payments()->delete();
+
+        if ($netPaid > 0) {
+            $order->payments()->create([
+                'amount' => $netPaid,
+                'method' => $paymentMethod,
+                'user_id' => auth()->id(),
+            ]);
+        }
+
+        // Load payments for summary display
+        $this->payments = $order->payments()->get()->toArray();
+
+        // Show print/preview buttons after checkout
+        $this->isCheckedOut = true;
     }
+
+    public function goToOrders(): void
+    {
+        $this->redirect(url('admin/orders'));
+    }
+
+
 
 }

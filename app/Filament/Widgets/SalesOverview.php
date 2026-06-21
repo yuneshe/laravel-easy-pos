@@ -14,29 +14,46 @@ class SalesOverview extends BaseWidget
     protected function getStats(): array
     {
         $currency_symbol = config('settings.currency_symbol');
+        $user = auth()->user();
 
-        $totalOrdersLast30Days = Order::where('created_at', '>=', Carbon::now()->subDays(30))->count();
-        $totalIncomeLast30Days = Order::where('created_at', '>=', Carbon::now()->subDays(30))->sum('total_price');
+        $ordersBaseQuery = Order::query();
+
+        // Match OrderResource authorization behavior:
+        // - orders.view => all orders (no ownership restriction)
+        // - orders.view.own / orders.edit.own => only orders created today by the user
+        $canViewAllOrders = $user?->can('orders.view') ?? false;
+
+        if ($canViewAllOrders) {
+            $ordersBaseQuery->where('created_at', '>=', Carbon::now()->subDays(30));
+        } else {
+            $ordersBaseQuery
+                ->whereDate('created_at', now()->toDateString())
+                ->where('created_by', $user?->id);
+        }
+
+        $totalOrders = (clone $ordersBaseQuery)->count();
+        $totalIncome = (clone $ordersBaseQuery)->sum('total_price');
+
         $totalcustomersLast30Days = Customer::where('created_at', '>=', Carbon::now()->subDays(30))->count();
 
         return [
-            Stat::make('Orders Count', $totalOrdersLast30Days)
-                    ->description("Total orders in the last 30 days")
-                    ->descriptionIcon('heroicon-o-inbox-stack', IconPosition::Before)
-                    ->chart([1,5,10,50])
-                    ->color('success'),
+            Stat::make('Orders Count', $totalOrders)
+                ->description($canViewAllOrders ? 'Total orders in the last 30 days' : 'Today orders (your own)')
+                ->descriptionIcon('heroicon-o-inbox-stack', IconPosition::Before)
+                ->chart([1, 5, 10, 50])
+                ->color('success'),
 
-            Stat::make('Income', $currency_symbol.$totalIncomeLast30Days)
-                    ->description("Total income in the last 30 days")
-                    ->descriptionIcon('heroicon-o-banknotes', IconPosition::Before)
-                    ->chart([1,5,30, 50])
-                    ->color('success'),
-            
+            Stat::make('Income', $totalIncome . ' ' . $currency_symbol)
+                ->description($canViewAllOrders ? 'Total income in the last 30 days' : 'Today income (your own)')
+                ->descriptionIcon('heroicon-o-banknotes', IconPosition::Before)
+                ->chart([1, 5, 30, 50])
+                ->color('success'),
+
             Stat::make('Customers Count', $totalcustomersLast30Days)
-                    ->description("Last 30 days customers count")
-                    ->descriptionIcon('heroicon-o-user-group', IconPosition::Before)
-                    ->chart([1,5,15, 25])
-                    ->color('success'),       
+                ->description('Last 30 days customers count')
+                ->descriptionIcon('heroicon-o-user-group', IconPosition::Before)
+                ->chart([1, 5, 15, 25])
+                ->color('success'),
         ];
     }
 }

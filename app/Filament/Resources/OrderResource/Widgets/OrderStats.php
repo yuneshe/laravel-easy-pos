@@ -29,7 +29,7 @@ class OrderStats extends BaseWidget
                     ->descriptionIcon('heroicon-o-inbox-stack', IconPosition::Before)
                     ->chart([1,5,10,50])
                     ->color('success'),
-            Stat::make('Income', $currency_symbol.$this->getPageTableQuery()->sum('total_price'))
+            Stat::make('Income', number_format($this->getPageTableQuery()->sum('total_price'), 0) . ' ' . $currency_symbol)
                     ->description("Total income")
                     ->descriptionIcon('heroicon-o-banknotes', IconPosition::Before)
                     ->chart([1,5,30, 50])

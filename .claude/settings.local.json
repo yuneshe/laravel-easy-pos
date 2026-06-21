@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php artisan migrate)",
+      "Bash(php artisan db:seed --seeder=PermissionSeeder,RoleSeeder)",
+      "Bash(php artisan db:seed --class=PermissionSeeder)",
+      "Bash(php artisan db:seed --class=RoleSeeder)",
+      "Bash(php artisan config:clear)",
+      "Bash(php -l app/Filament/Pages/Settings.php)",
+      "Bash(php -l routes/api.php)",
+      "Bash(php -l resources/views/filament/pages/settings.blade.php)"
+    ]
+  }
+}

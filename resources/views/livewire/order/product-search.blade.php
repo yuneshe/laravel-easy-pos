@@ -25,7 +25,7 @@
 
                 <img src="{{$product->getImageUrl()}}" alt="Product 1" class="object-contain max-h-full">
                 <p class="text-gray-600 p-2 text-sm">{{$product->name}} ({{$product->quantity}})</p>
-                <p class="text-gray-600 p-2 pt-0 text-md">{{$currency_symbol .  $product->price}}</p>
+                <p class="text-gray-600 p-2 pt-0 text-md">{{ number_format($product->price, 0) }} {{ $currency_symbol }}</p>
                 @if($product->quantity < 1)
                 <div class="absolute top-1 right-1 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">
                     Out of Stock

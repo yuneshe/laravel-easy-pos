@@ -16,6 +16,7 @@ class Product extends Model
         'tax',
         'quantity',
         'status',
+        'created_by',
     ];
 
     protected $casts = [
@@ -29,6 +30,11 @@ class Product extends Model
             return Storage::disk('public_uploads')->url($this->image);
         }
         return asset('img/img-placeholder.jpg');
+    }
+
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
 }

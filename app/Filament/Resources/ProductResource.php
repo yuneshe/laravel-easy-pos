@@ -8,7 +8,8 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Maatwebsite\Excel\Excel;
 use App\Filament\Resources\ProductResource\Pages\ListProducts;
-use App\Filament\Resources\ProductResource\Pages;
+use App\Filament\Resources\ProductResource\Pages\CreateProduct;
+use App\Filament\Resources\ProductResource\Pages\EditProduct;
 use App\Filament\Resources\ProductResource\RelationManagers;
 use App\Models\Product;
 use Filament\Forms;
@@ -36,6 +37,36 @@ class ProductResource extends Resource
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-squares-2x2';
 
     protected static ?int $navigationSort = 3;
+
+    public static function canViewAny(): bool
+    {
+        // Products need to be accessible for orders/POS - no restrictions
+        return true;
+    }
+
+    public static function canCreate(): bool
+    {
+        // No restrictions - allow creating products
+        return true;
+    }
+
+    public static function canEdit($record): bool
+    {
+        // No restrictions - allow editing products (needed for orders)
+        return true;
+    }
+
+    public static function canDelete($record): bool
+    {
+        // Allow deleting products
+        return auth()->user()?->can('products.delete') ?? true;
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        // Products need to be accessible for orders/POS - show all products
+        return parent::getEloquentQuery();
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -73,6 +104,11 @@ class ProductResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $user = auth()->user();
+        $canExport = $user && ($user->can('products.export') || $user->hasRole('Owner') || $user->hasRole('Manager'));
+        $canEdit = $user && ($user->can('products.edit') || $user->hasRole('Manager'));
+        $canDelete = $user && ($user->can('products.delete') || $user->hasRole('Owner'));
+
         return $table
             ->columns([
                 TextColumn::make('name')
@@ -80,39 +116,43 @@ class ProductResource extends Resource
                                 ->wrap()
                                 ->sortable()
                                 ->searchable(),
-                ImageColumn::make('image')->disk('public_uploads')  
-                                ->size(50)  
+                ImageColumn::make('image')->disk('public_uploads')
+                                ->size(50)
                                 ->square(),
                 TextColumn::make('barcode')->searchable(),
-                TextInputColumn::make('quantity')->type('number')  
-                                ->sortable() 
+                TextInputColumn::make('quantity')->type('number')
+                                ->sortable()
                                 ->width(10)
                                 ->rules(['required', 'integer', 'min:1']),
-                TextColumn::make('price')->sortable(),              
+                TextColumn::make('price')->sortable(),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->filters([
                 //
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->visible(fn ($record) => $canEdit),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->visible($canDelete),
                 ]),
-                ExportBulkAction::make()->exports([
-                    ExcelExport::make()
-                        ->withFilename(fn ($resource) => $resource::getModelLabel() . '-' . date('Y-m-d'))
-                        ->withWriterType(Excel::CSV)
-                        ->withColumns([
-                            Column::make('name')->heading('Name'),
-                            Column::make('barcode')->heading('Barcode'),
-                            Column::make('price')->heading('Price'),
-                            Column::make('tax')->heading('Tax'),
-                            Column::make('quantity')->heading('Quantity'),
-                        ])
-                ])
+                ExportBulkAction::make()
+                    ->visible($canExport)
+                    ->exports([
+                        ExcelExport::make()
+                            ->withFilename(fn ($resource) => $resource::getModelLabel() . '-' . date('Y-m-d'))
+                            ->withWriterType(Excel::CSV)
+                            ->withColumns([
+                                Column::make('name')->heading('Name'),
+                                Column::make('barcode')->heading('Barcode'),
+                                Column::make('price')->heading('Price'),
+                                Column::make('tax')->heading('Tax'),
+                                Column::make('quantity')->heading('Quantity'),
+                            ])
+                    ])
             ]);
     }
 
@@ -127,8 +167,8 @@ class ProductResource extends Resource
     {
         return [
             'index' => ListProducts::route('/'),
-            // 'create' => Pages\CreateProduct::route('/create'),
-            // 'edit' => Pages\EditProduct::route('/{record}/edit'),
+            'create' => CreateProduct::route('/create'),
+            'edit' => EditProduct::route('/{record}/edit'),
         ];
     }
 }

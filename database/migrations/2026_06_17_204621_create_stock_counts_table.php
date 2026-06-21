@@ -27,6 +27,7 @@ return new class extends Migration
             $table->string('reason')->nullable();
             $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('counted_by')->nullable()->constrained('users')->nullOnDelete();
 
             $table->timestamps();
 

@@ -61,6 +61,11 @@ class CustomerResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $user = auth()->user();
+        $isAdmin = $user && ($user->hasRole('Owner') || $user->hasRole('Manager'));
+        $canEdit = $user && ($user->can('customers.edit') || $user->hasRole('Manager'));
+        $canDelete = $user && ($user->can('customers.delete') || $user->hasRole('Owner'));
+
         return $table
             ->columns([
                 TextColumn::make('first_name')->sortable()->searchable(),
@@ -69,17 +74,20 @@ class CustomerResource extends Resource
                 TextColumn::make('phone')->searchable(),
                 TextColumn::make('orders_count')
                             ->label('Orders')
-                            ->counts('orders')  
-                            ->sortable(),                
+                            ->counts('orders')
+                            ->sortable(),
                 TextColumn::make('created_at')->sortable()->dateTime(),
             ])
             ->filters([])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()
+                    ->visible(fn ($record) => $canEdit),
+                DeleteAction::make()
+                    ->visible(fn ($record) => $canDelete),
             ])
             ->toolbarActions([
-                DeleteBulkAction::make(),
+                DeleteBulkAction::make()
+                    ->visible($canDelete),
             ]);
     }
 

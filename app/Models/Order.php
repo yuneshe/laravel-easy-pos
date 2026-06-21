@@ -8,7 +8,8 @@ class Order extends Model
 {
     protected $fillable = [
         'customer_id',
-        'total_price'
+        'total_price',
+        'created_by',
     ];
 
     public function items()
@@ -43,7 +44,7 @@ class Order extends Model
 
     public function formattedTotal()
     {
-        return number_format($this->total(), 2);
+        return number_format($this->total(), 0);
     }
 
     public function receivedAmount()
@@ -55,6 +56,6 @@ class Order extends Model
 
     public function formattedReceivedAmount()
     {
-        return number_format($this->receivedAmount(), 2);
+        return number_format($this->receivedAmount(), 0);
     }
 }

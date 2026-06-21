@@ -8,7 +8,9 @@ class Payment extends Model
 {
     protected $fillable = [
         'amount',
+        'method',
         'order_id',
         'user_id',
+
     ];
 }

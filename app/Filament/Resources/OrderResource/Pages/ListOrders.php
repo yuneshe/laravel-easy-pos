@@ -21,10 +21,19 @@ class ListOrders extends ListRecords
 
     protected function getHeaderActions(): array
     {
+        $user = auth()->user();
+        $canExport = $user && ($user->can('orders.export') || $user->hasRole('Owner') || $user->hasRole('Manager'));
 
-        return [
-            CreateAction::make(),
-            ExportAction::make() 
+        $actions = [];
+
+        // Create - only for users who can create orders
+        if ($user && ($user->can('orders.create') || $user->hasRole('Manager') || $user->hasRole('Store Keeper'))) {
+            $actions[] = CreateAction::make();
+        }
+
+        // Export - only for Manager/Owner
+        if ($canExport) {
+            $actions[] = ExportAction::make()
             ->exports([
                 ExcelExport::make()
                     ->fromTable()
@@ -36,21 +45,31 @@ class ListOrders extends ListRecords
                         Column::make('customer.address')->heading('Address'),
                         Column::make('updated_at'),
                     ])
-            ]),  
-        ];
+            ]);
+        }
+
+        return $actions;
     }
 
     protected function getWidgets(): array
     {
-        return [
-            OrderStats::class,
-        ];
+        // Only show stats for users with orders.view (Owner, Manager)
+        if (auth()->user()?->can('orders.view')) {
+            return [
+                OrderStats::class,
+            ];
+        }
+        return [];
     }
 
     protected function getHeaderWidgets(): array
     {
-        return [
-            OrderStats::class,
-        ];
+        // Only show stats for users with orders.view (Owner, Manager)
+        if (auth()->user()?->can('orders.view')) {
+            return [
+                OrderStats::class,
+            ];
+        }
+        return [];
     }
 }

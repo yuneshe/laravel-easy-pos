@@ -7,6 +7,7 @@ use App\Models\Cart as CartModel;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Services\SyncService;
 use Livewire\Attributes\On; 
 
 class Cart extends Component
@@ -76,7 +77,8 @@ class Cart extends Component
 
         $order = Order::create([
             'customer_id' => $customerId,
-            'total_price' => $total_price
+            'total_price' => $total_price,
+            'created_by' => auth()->id(),
         ]);
 
         
@@ -99,8 +101,19 @@ class Cart extends Component
         $order->total_price = $total_price;
         $order->save();
 
+        // Trigger sync to remote server if enabled
+        try {
+            $sync = new SyncService();
+            if ($sync->isEnabled()) {
+                $sync->syncOrder($order);
+            }
+        } catch (\Exception $e) {
+            // Log but don't block checkout
+            \Illuminate\Support\Facades\Log::warning('Auto-sync failed: ' . $e->getMessage());
+        }
+
         $this->cartItems = CartModel::where('user_id', auth()->user()->id)
-                            ->delete();  
+                            ->delete();
 
         $this->dispatch('checkout-completed');
 

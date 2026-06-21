@@ -15,6 +15,7 @@ class StockCount extends Model
         'reason',
         'approved_by',
         'created_by',
+        'counted_by',
     ];
 
     protected $appends = [
@@ -38,6 +39,56 @@ class StockCount extends Model
     public function approvedBy()
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    protected static function booted()
+    {
+        static::creating(function (StockCount $stockCount) {
+            // Auto-calculate system_quantity from inventory_movements ledger
+            $stock = \Illuminate\Support\Facades\DB::table('inventory_movements')
+                ->where('product_id', $stockCount->product_id)
+                ->selectRaw("
+                    SUM(
+                        CASE
+                            WHEN type = 'inbound' THEN quantity
+                            WHEN type = 'outbound' THEN -quantity
+                            WHEN type = 'adjustment' THEN quantity
+                            ELSE 0
+                        END
+                    ) as current_stock
+                ")
+                ->value('current_stock');
+
+            $stockCount->system_quantity = (float) ($stock ?? 0);
+
+            // Auto-calculate variance only if counted_quantity is provided
+            if ($stockCount->counted_quantity !== null) {
+                $stockCount->variance_quantity = $stockCount->counted_quantity - $stockCount->system_quantity;
+            }
+        });
+
+        static::updating(function (StockCount $stockCount) {
+            // Recalculate variance if counted_quantity changed
+            if ($stockCount->isDirty('counted_quantity')) {
+                // Recalculate system_quantity from ledger
+                $stock = \Illuminate\Support\Facades\DB::table('inventory_movements')
+                    ->where('product_id', $stockCount->product_id)
+                    ->selectRaw("
+                        SUM(
+                            CASE
+                                WHEN type = 'inbound' THEN quantity
+                                WHEN type = 'outbound' THEN -quantity
+                                WHEN type = 'adjustment' THEN quantity
+                                ELSE 0
+                            END
+                        ) as current_stock
+                    ")
+                    ->value('current_stock');
+
+                $stockCount->system_quantity = (float) ($stock ?? 0);
+                $stockCount->variance_quantity = $stockCount->counted_quantity - $stockCount->system_quantity;
+            }
+        });
     }
 
     /**

@@ -131,9 +131,9 @@
                 </tr>
                 <tr>
                     <td class="pt-0">VAT {{(int)$item['tax']}}%</td>
-                    <td class="text-center pt-0">{{ number_format($item['price'], 2, '.', '')  }}</td>
+                    <td class="text-center pt-0">{{ number_format($item['price'], 2, '.', '') }} {{ $currency_symbol }}</td>
                     <td class="text-center pt-0">{{ $item['quantity'] }}</td>
-                    @php 
+                    @php
                         $tax = $item['tax'];
                         $item_total = $item->price * $item->quantity;
                         $tax_amount = ($item_total * $tax) / 100;
@@ -142,7 +142,7 @@
                         $total_tax[$tax] = ($total_tax[$tax] ?? 0) + $tax_amount;
                         $grand_total += $item_total_with_tax;
                     @endphp
-                    <td class="text-right pt-0" style="">{{ number_format( $item_total_with_tax , 2, '.', '')  }}</td>
+                    <td class="text-right pt-0" style="">{{ number_format( $item_total_with_tax , 2, '.', '') }} {{ $currency_symbol }}</td>
                 </tr>
                 <tr>
                     <td class="border-b-d" colspan="4" style="height: 0; padding:0;"></td>
@@ -157,20 +157,20 @@
 
             <tr>
                 <td class="mt-2" colspan="3" style="font-size:16px;">
-                    Total 
+                    Total
                 </td>
                 <td class="pt-0" style="text-align: right; font-size:16px">
-                    {{$order->total_price}}
+                    {{ number_format($order->total_price, 2) }} {{ $currency_symbol }}
                 </td>
             </tr>
 
             @foreach ($total_tax as $rate => $amount)
                 <tr>
                     <td  colspan="3" style="font-size:16px; padding-top:0; padding-bottom:0">
-                        VAT/GST @ {{ (int)$rate }}% 
+                        VAT/GST @ {{ (int)$rate }}%
                     </td>
                     <td class="pt-0 pb-0" class="text-right"  style=" padding-top:0; padding-bottom:0; font-size:16px">
-                        {{$amount}}
+                        {{ number_format($amount, 2) }} {{ $currency_symbol }}
                     </td>
                 </tr>
             @endforeach
@@ -179,18 +179,71 @@
             </tr>
             <tr>
                 <td colspan="3" style="font-size:16px">
-                    Grand Total 
+                    Grand Total
                 </td>
                 <td class="text-right" style=" font-size:16px">
-                    {{ number_format($grand_total, 2) }}
+                    {{ number_format($grand_total, 2) }} {{ $currency_symbol }}
                 </td>
             <tr>
+
+            @php
+                $net_paid = 0;
+                $balance = 0;
+
+                // If your project stores payments for an order, summarize them here.
+                // Payment methods are expected to be stored in Payment->method.
+                $payments = $order->relationLoaded('payments') ? $order->payments : ($order->payments ?? collect());
+                $payments = is_iterable($payments) ? collect($payments) : collect();
+
+                $net_paid = $payments->sum('amount');
+                $balance = (float) $grand_total - (float) $net_paid;
+            @endphp
+
+            <tr>
+                <td class="mt-2" colspan="3" style="font-size:16px; padding-top:2mm;">
+                    Net Paid
+                </td>
+                <td class="pt-0" style="text-align: right; font-size:16px;">
+                    {{ number_format($net_paid, 2) }} {{ $currency_symbol }}
+                </td>
+            </tr>
+
+            {{-- Optional split by payment method if stored --}}
+            @if($payments->count() > 0)
+                @php
+                    $methods = $payments
+                        ->groupBy(function($p){ return $p->method ?? 'Cash'; })
+                        ->map(function($group){ return $group->sum('amount'); });
+                @endphp
+
+                @foreach($methods as $method => $amount)
+                    <tr>
+                        <td colspan="3" style="font-size:16px; padding-top:0; padding-bottom:0">
+                            Net Paid ({{ $method }})
+                        </td>
+                        <td class="pt-0 pb-0" style="text-align: right; font-size:16px; padding-top:0; padding-bottom:0">
+                            {{ number_format($amount, 2) }} {{ $currency_symbol }}
+                        </td>
+                    </tr>
+                @endforeach
+            @endif
+
+            <tr>
+                <td colspan="3" style="font-size:16px">
+                    Balance
+                </td>
+                <td class="text-right" style=" font-size:16px">
+                    {{ number_format($balance, 2) }} {{ $currency_symbol }}
+                </td>
+            </tr>
+
             <tr>
                 <td class="border-b-d" colspan="4" style="height: 0; padding:0;"></td>
             </tr>
-            
+
         </tbody>
     </table>
+
 
     <div class="invoice-footer">
         <p>Thank you for your purchase!</p>

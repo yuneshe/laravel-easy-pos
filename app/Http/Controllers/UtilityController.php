@@ -21,7 +21,8 @@ class UtilityController extends Controller
     public function print($order_id)
     {   
 
-        $order = Order::with('items')->findOrFail( $order_id );
+        $order = Order::with(['items', 'payments'])->findOrFail( $order_id );
+
         $currency_symbol = config('settings.currency_symbol');
         $site_name = config('settings.site_name');
         $site_description = config('settings.site_description');

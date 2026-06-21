@@ -39,19 +39,19 @@
                 
                 <tr class="border-gray-400 border">
                     <td colspan="3" class="px-4 py-2 border-r text-right font-semibold">Subtotal</td>
-                    <td colspan="2" class="px-4 py-2 text-center font-semibold">{{ $currency_symbol }}{{ number_format($total_price, 2) }}</td>
+                    <td colspan="2" class="px-4 py-2 text-center font-semibold">{{ number_format($total_price, 0) }} {{ $currency_symbol }}</td>
                 </tr>
 
                 @foreach ($total_tax as $rate => $amount)
                     <tr class="border-gray-400 border">
                         <td colspan="3" class="px-4 py-2 border-r text-right font-semibold">VAT/GST @ {{ $rate }}%</td>
-                        <td colspan="2" class="px-4 py-2 text-center font-semibold">{{ $currency_symbol }}{{ number_format($amount, 2) }}</td>
+                        <td colspan="2" class="px-4 py-2 text-center font-semibold">{{ number_format($amount, 0) }} {{ $currency_symbol }}</td>
                     </tr>
                 @endforeach
 
                 <tr class="bg-gray-100 border-gray-400 border">
                     <td colspan="3" class="px-4 py-2 border-r text-right font-bold">Grand Total</td>
-                    <td colspan="2" class="px-4 py-2 text-center font-bold">{{ $currency_symbol }}{{ number_format($grand_total, 2) }}</td>
+                    <td colspan="2" class="px-4 py-2 text-center font-bold">{{ number_format($grand_total, 0) }} {{ $currency_symbol }}</td>
                 </tr>
  
             @endif
